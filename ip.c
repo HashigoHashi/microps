@@ -32,18 +32,38 @@ ip_addr_pton(const char *p, ip_addr_t *n)
     long ret;
 
     sp = (char *)p;
+/*
+ * なんでconst char *をchar *にキャストしているの？？
+ * const「読み取り専用」から「書き換え可能」にキャストしているが、実際に書き換えはしていない。
+ */
     for (idx = 0; idx < 4; idx++) {
         ret = strtol(sp, &ep, 10);
+        /*
+         * なんで&epにしているの？？&はいらなくない？？
+         * epというポインタが示すのは「変数epのアドレス」ではなくて、「変数epの値のアドレス」
+         * strtolは変数epのアドレスを知りたいので&ep
+         * epはchar(値)への先頭アドレス
+         * &epは変数epの先頭アドレス
+         */
         if (ret < 0 || ret > 255) {
             return -1;
         }
         if (ep == sp) {
             return -1;
         }
+        /*
+         * *epはデリファレンス。
+         */
         if ((idx == 3 && *ep != '\0') || (idx != 3 && *ep != '.')) {
             return -1;
         }
         ((uint8_t *)n)[idx] = ret;
+        /*
+         * ポインタに 1 を足すと、
+         * 型サイズ分だけ次のアドレスへ進む。
+         *
+         * ep は char* なので 1 byte 進む。
+         */
         sp = ep + 1;
     }
     return 0;
@@ -80,28 +100,32 @@ ip_iface_alloc(const char *unicast, const char *netmask)
         memory_free(iface);
         return NULL;
     }
+    // (*iface).broadcastの省略形
     iface->broadcast = (iface->unicast & iface->netmask) | ~iface->netmask;
     return iface;
 }
 
 /*
  * NOTE: must not be call after net_run()
+ * 型が見づらいよね。(struct net device *)devと(struct ip_iface *)ifaceだね。
  */
 int
 ip_iface_register(struct net_device *dev, struct ip_iface *iface)
 {
+    // 文字列はchar配列で表すね。
     char addr1[IP_ADDR_STR_LEN];
     char addr2[IP_ADDR_STR_LEN];
     char addr3[IP_ADDR_STR_LEN];
 
     infof("dev=%s, %s, %s, %s", dev->name,
-        ip_addr_ntop(iface->unicast, addr1, sizeof(addr2)),
+        ip_addr_ntop(iface->unicast, addr1, sizeof(addr1)),
         ip_addr_ntop(iface->netmask, addr2, sizeof(addr2)),
         ip_addr_ntop(iface->broadcast, addr3, sizeof(addr3)));
     if (net_device_add_iface(dev, NET_IFACE(iface)) == -1) {
         errorf("net_device_add_iface() failure");
         return -1;
     }
+    // (struct ip_iface *)ifacesの紐付け
     iface->next = ifaces;
     ifaces = iface;
     return 0;
@@ -166,7 +190,7 @@ ip_input(const uint8_t *data, size_t len, struct net_device *dev)
         errorf("too short");
         return;
     }
-    hdr = (struct ip_hdr *)data;
+    hdr = (struct ip_hdr *)data; // uint8_tをしめすポインタからip_hdrポインタを指すポインタへキャスト
     v = hdr->vhl >> 4;
     if (v != IP_VERSION_IPV4) {
         errorf("ip version error: v=%u", v);

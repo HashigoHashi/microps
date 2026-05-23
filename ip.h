@@ -32,6 +32,10 @@ struct ip_hdr {
     ip_addr_t dst;
 };
 
+/*
+ * これはip_ifaceはnet_ifaceを「継承」しているかたちになっている。
+ * ip_iface型のポインタをnet_iface型のポインタへキャストしてあげるとnet_ifaceの要素へのアクセスができる。
+ */
 struct ip_iface {
     struct net_iface iface;
     struct ip_iface *next;

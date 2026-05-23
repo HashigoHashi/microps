@@ -26,6 +26,7 @@
 #define NET_IFACE_FAMILY_IP   1
 #define NET_IFACE_FAMILY_IPV6 2
 
+// xというポインタをnet_iface型へのポインタにキャストしているね。
 #define NET_IFACE(x) ((struct net_iface *)(x))
 
 /*
@@ -47,11 +48,16 @@ struct net_device {
     uint16_t alen;
     uint8_t addr[NET_DEVICE_ADDR_LEN];
     uint8_t broadcast[NET_DEVICE_ADDR_LEN];
-    struct net_device_ops *ops;
+    struct net_device_ops *ops; // net_device_ops型の場所を示すポインタ。*メンバ名は「->メンバ名」で呼び出せる
     void *priv;
 };
 
-struct net_device_ops {
+/* Cでやるインターフェースのパターン。ただし、一部のみの実装ができるというphpよりゆるい。
+ メソッドだけの構造体ってだけだね。オーバライドはloopback.cでoutputをしている。
+ デバイスドライバ。
+*/
+ struct net_device_ops {
+// Cには構造体に関数そのものをメンバとしていれられない。structに入れられるのはデータ(変数・ポインタ)のみ。 
     int (*open)(struct net_device *dev);
     int (*close)(struct net_device *dev);
     int (*output)(struct net_device *dev, uint16_t type, const uint8_t *data, size_t len, const void *dst);
@@ -63,6 +69,11 @@ struct net_iface {
     int family;
     /* depends on implementation of protocols. */
 };
+
+/*
+ * 関数ポインタ
+ * 関数ポインタは命名にくせがある。
+*/ 
 
 typedef void (*net_protocol_handler_t)(const uint8_t *data, size_t len, struct net_device *dev);
 
@@ -77,6 +88,13 @@ net_device_add_iface(struct net_device *dev, struct net_iface *iface);
 extern struct net_iface *
 net_device_get_iface(struct net_device *dev, int family);
 
+/* externは関数の中身の定義は外部にあるよ、という意味
+ * なんで関数ポインタを引数にとっているのか？？
+ * この関数は関数を引数にとっている。たとえば引数に(uint16_t type, method的な型 handler)をできたとして、
+ * どのようなものを引数にとるのわからない。関数ポインタ型名なら,
+ * 1.「関数ポインタ型名で関数の役割を推測できる」
+ * 2.「関数ポインタ型名で関数の引数を制約できる」
+ */
 extern int
 net_protocol_register(uint16_t type, net_protocol_handler_t handler);
 

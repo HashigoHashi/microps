@@ -127,6 +127,7 @@ net_device_add_iface(struct net_device *dev, struct net_iface *iface)
     }
     iface->next = dev->ifaces;
     iface->dev = dev;
+    // (struct net_iface *)ifacesの紐付け
     dev->ifaces = iface;
     infof("success, dev=%s", dev->name);
     return 0;
@@ -172,6 +173,7 @@ net_protocol_register(uint16_t type, net_protocol_handler_t handler)
     return 0;
 }
 
+// ここからがプロトコルスタックの入口の認識
 int
 net_input(uint16_t type, const uint8_t *data, size_t len, struct net_device *dev)
 {
