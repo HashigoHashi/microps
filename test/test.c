@@ -25,7 +25,7 @@ on_signal(int signum)
 static int
 setup(void)
 {
-    struct sigaction sa = {0};
+    struct sigaction sa = {0}; // cではよくあるすべてのメンバを0にして初期化。
     struct ip_iface *iface;
 
     sa.sa_handler = on_signal;

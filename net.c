@@ -7,10 +7,11 @@
 #include "util.h"
 #include "net.h"
 
+// プロトコル構造体
 struct net_protocol {
     struct net_protocol *next;
     uint16_t type;
-    net_protocol_handler_t handler;
+    net_protocol_handler_t handler; // 最終的にパケットを処理する関数
 };
 
 /*
