@@ -13,8 +13,6 @@
 
 static volatile sig_atomic_t terminate;
 
-static struct net_device *dev;
-
 static void
 on_signal(int signum)
 {
@@ -26,6 +24,7 @@ static int
 setup(void)
 {
     struct sigaction sa = {0}; // cではよくあるすべてのメンバを0にして初期化。
+    struct net_device *dev;
     struct ip_iface *iface;
     /* *ってデリファレンスというのがあるよね。宣言時はどういう意味？？
      * スタック上にifaceというラベルは用意したけど、ヒープ上にはip_iface用のメモリはまだ確保はできていない
@@ -77,10 +76,15 @@ cleanup(void)
 static int
 app_main(void)
 {
+    ip_addr_t src, dst;
+    size_t offset = IP_HDR_SIZE_MIN;
+
+    ip_addr_pton(LOOPBACK_IP_ADDR, &src);
+    dst = src;
     debugf("press Ctrl+C TO terminate");
     while (!terminate) {
-        if (net_device_output(dev, NET_PROTOCOL_TYPE_IP, test_data, sizeof(test_data), NULL) == -1) {
-            errorf("net_device_output() failure");
+        if (ip_output(1, test_data + offset, sizeof(test_data) - offset, src, dst) == -1) {
+            errorf("ip_output() failure");
             break;
         }
         sleep(1);
