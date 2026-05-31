@@ -27,7 +27,11 @@ setup(void)
 {
     struct sigaction sa = {0}; // cではよくあるすべてのメンバを0にして初期化。
     struct ip_iface *iface;
-
+    /* *ってデリファレンスというのがあるよね。宣言時はどういう意味？？
+     * スタック上にifaceというラベルは用意したけど、ヒープ上にはip_iface用のメモリはまだ確保はできていない
+     * スタック上にifaceというラベルがあるのでもちろん「&ifaceでラベルのアドレス」は存在している
+     * 「ifaceだとヒープ上にあるip_iface用のアドレス」を示し、*ifaceでデリファレンスできる。
+     */
     sa.sa_handler = on_signal;
     if (sigaction(SIGINT, &sa, NULL) == -1) {
         errorf("sigaction() %s", strerror(errno));
