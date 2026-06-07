@@ -12,6 +12,11 @@
 #include "test.h"
 
 static volatile sig_atomic_t terminate;
+/*
+ * これはなんの型？？
+ * 型名はsig_atomic_t、変数名はterminate。sig_atomic_tは実体はただのintで、signal.hで定義されている。typedef int sig_atomic_t;
+ * 
+ */
 
 static void
 on_signal(int signum)
@@ -80,6 +85,19 @@ app_main(void)
     size_t offset = IP_HDR_SIZE_MIN;
 
     ip_addr_pton(LOOPBACK_IP_ADDR, &src);
+    /*
+     * &srcは変じゃない？？ip_addr_ptonでは(ip_addr_t *)型を求めている。これはip_addr_tを配置するヒープの先頭アドレスをわたさないといけないのに、
+     * &srcでは変数srcのスタック上のアドレスになっているとおもう。
+     * まず勘違いをしているが、(〜 *)は実データのアドレスを示すだけで、どこに保持しているかまでは指定していない。
+     * ip_addr_t src;だったら、実データはスタック上に。そのアドレスは&src
+     * static ip_addr_t src;だったら、実データは静的領域。そのアドレスは&src
+     * ip_addr_t *src = malloc(sizeof(ip_addr_t));だったら、実データはヒープ領域。そのアドレスはsrc
+     */
+    /*
+     * LOOPBACK_IP_ADDRって変じゃない？？これに関してはアドレスじゃないよ。
+     * Ｃには「引数に配列を渡すと配列の先頭アドレスに変換される」というルールがある。
+     * LOOPBACK_IP_ADDRはただ文字列だが、文字列は配列であり、['1','2','7','.','0','.','0','.','1','\0']と同義である。 
+     */
     dst = src;
     debugf("press Ctrl+C TO terminate");
     while (!terminate) {

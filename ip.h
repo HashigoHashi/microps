@@ -19,6 +19,15 @@
 #define IP_ADDR_STR_LEN 16 /* "ddd.ddd.ddd.ddd\0" */
 
 typedef uint32_t ip_addr_t;
+/*
+ * uint32_tってどういう型？？
+ * 32ビットの符号なし整数型
+ * u = unsigned
+ * int = 整数
+ * 32 = 32ビット
+ * _t = type
+ * uint32という型は存在しない
+ */
 
 struct ip_hdr {
     uint8_t vhl;
