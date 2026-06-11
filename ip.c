@@ -133,14 +133,20 @@ ip_addr_ntop(ip_addr_t n, char *p, size_t size)
 {
     uint8_t *u8;
 
-    u8 = (uint8_t *)&n; // nは渡された時点では192.168.1.10はC0 A8 01 0Aという4バイトのデータとして、一個の32ビット整数として格納されている。
+    u8 = (uint8_t *)&n;
+    /* 
+     * Cはすべて値渡し（コピー）である。
+     * なので&nはこの関数内であらたに作られたローカル変数のアドレス。
+     * nは渡された時点では192.168.1.10はC0 A8 01 0Aという4バイトのデータとして、一個の32ビット整数として格納されている。
+     * 
+     */
     /*
      * これ何が起きるの？？これまでは(uint32_t *)型を(uint8_t *)にキャストするところは見てきた。
      * つまり、実データのアドレスをキャストしていたけど、今回は変数のアドレスをキャストしているのが理解できない。
      * 簡単にいうと&nはすでに実データのアドレスの先頭を示しているから問題ない。
      * つまりスタック領域にデータがあるということ。
      */
-    snprintf(p, size, "%d.%d.%d.%d", u8[0], u8[1], u8[2], u8[3]);
+    snprintf(p, size, "%d.%d.%d.%d", u8[0], u8[1], u8[2], u8[3]); // u8[0]などはデリファレンスをちゃんとしています。
     return p;
 }
 
@@ -361,7 +367,7 @@ ip_output(uint8_t protocol, const uint8_t *data, size_t len, ip_addr_t src, ip_a
     ssize_t plen;
     uint8_t buf[IP_TOTAL_SIZE_MAX];
 
-    ip_addr_ntop(src, addr1, sizeof(addr1));
+    ip_addr_ntop(src, addr1, sizeof(addr1)); // addr1は文字列。&addr1[0]がコピーされている。
     ip_addr_ntop(dst, addr2, sizeof(addr2));
     debugf("%s => %s, protocol=%d, len=%zu", addr1, addr2, protocol, len);
     if (src == IP_ADDR_ANY) {
