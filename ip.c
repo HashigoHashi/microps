@@ -117,7 +117,6 @@ ip_addr_pton(const char *p, ip_addr_t *n)
         /*
          * ポインタに 1 を足すと、
          * 型サイズ分だけ次のアドレスへ進む。
-         *
          * ep は char* なので 1 byte 進む。
          */
         sp = ep + 1;
