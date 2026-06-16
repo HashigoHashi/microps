@@ -56,7 +56,7 @@ setup(void)
         errorf("ip_iface_alloc() failure");
         return -1;
     }
-    if (ip_iface_register(dev, iface) == -1) {
+    if (ip_iface_register(dev, iface) == -1) { // deviceにIPアドレスをセットする
         errorf("ip_iface_register() failure");
         return -1;
     }
@@ -102,6 +102,11 @@ app_main(void)
     debugf("press Ctrl+C TO terminate");
     while (!terminate) {
         if (ip_output(1, test_data + offset, sizeof(test_data) - offset, src, dst) == -1) {
+            /*
+             * test_data + offsetってどういうことなの？？test_dataはuint8_tの配列にsize_tを足すっていうのが理解できない
+             * test_dataは式の中で&test_data[0]に変換され、offset = 20だから&test_data[20]になる。
+             * つまりip_outputは&test_data[20]以降のデータをほしがっているということ。
+             */
             errorf("ip_output() failure");
             break;
         }

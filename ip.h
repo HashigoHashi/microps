@@ -30,28 +30,31 @@ typedef uint32_t ip_addr_t;
  */
 
 struct ip_hdr {
-    uint8_t vhl;
-    uint8_t tos;
-    uint16_t total;
-    uint16_t id;
-    uint16_t offset;
-    uint8_t ttl;
-    uint8_t protocol;
-    uint16_t sum;
-    ip_addr_t src;
-    ip_addr_t dst;
+    uint8_t vhl;       // バージョンとヘッダ長さ
+    uint8_t tos;       // サービス種別
+    uint16_t total;    // データグラム全長
+    uint16_t id;       // 識別子
+    uint16_t offset;   // フラグとフラグメント・オフセット
+    uint8_t ttl;       // 生存期間
+    uint8_t protocol;  // プロトコル番号
+    uint16_t sum;      // ヘッダチェックサム
+    ip_addr_t src;     // 送信元アドレス
+    ip_addr_t dst;     // 宛先アドレス
 };
 
 /*
- * これはip_ifaceはnet_ifaceを「継承」しているかたちになっている。
- * ip_iface型のポインタをnet_iface型のポインタへキャストしてあげるとnet_ifaceの要素へのアクセスができる。
+ * IPインターフェースの構造体
  */
 struct ip_iface {
     struct net_iface iface;
+    /*
+     * ip_ifaceはnet_ifaceを「継承」しているかたちになっている。
+     * ip_iface型のポインタをnet_iface型のポインタへキャストしてあげるとnet_ifaceの要素へのアクセスができる。
+     */
     struct ip_iface *next;
-    ip_addr_t unicast;
-    ip_addr_t netmask;
-    ip_addr_t broadcast;
+    ip_addr_t unicast; // 1台の機器を識別するためのアドレス。例：192.168.1.10
+    ip_addr_t netmask; // どこまでがネットワーク部か、どこからがホスト部かを示す。例：255.255.255.0
+    ip_addr_t broadcast; // ネットワーク上のすべてのアドレス宛を示すアドレス。例：192.168.1.255
 };
 
 extern const ip_addr_t IP_ADDR_ANY;

@@ -25,6 +25,9 @@
 
 #define DEFAULT_GATEWAY "192.0.2.1"
 
+/*
+ * [IPヘッダ(20バイト)][ICMPデータ(28バイト)]
+ */
 const uint8_t test_data[] = {
     0x45, 0x00, 0x00, 0x30,
     0x00, 0x80, 0x00, 0x00,

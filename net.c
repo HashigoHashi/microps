@@ -128,7 +128,11 @@ net_device_add_iface(struct net_device *dev, struct net_iface *iface)
     }
     iface->next = dev->ifaces;
     iface->dev = dev;
-    // (struct net_iface *)ifacesの紐付け
+    /*
+     * net_ifaceをnet_deviceのメンバにしているのはわかるんだけど、なぜnet_iface側にもnet_deivceをメンバにしないといけないの？？
+     * 送信時に iface->dev を使うことが多い
+     * 受信時に dev->ifaces を使うことが多い
+     */
     dev->ifaces = iface;
     infof("success, dev=%s", dev->name);
     return 0;

@@ -19,6 +19,7 @@
 
 const ip_addr_t IP_ADDR_ANY       = 0x00000000; /* 0.0.0.0 */
 const ip_addr_t IP_ADDR_BROADCAST = 0xffffffff; /* 255.255.255.255 */
+/* unit32_tなどべつに16進法で表記しようと10進法で表記しようと問題ない */
 
 /*
  * NOTE: if you want to add/delete the entries after net_run(),
@@ -167,6 +168,10 @@ ip_iface_alloc(const char *unicast, const char *netmask)
     }
     NET_IFACE(iface)->family = NET_IFACE_FAMILY_IP;
     if (ip_addr_pton(unicast, &iface->unicast) == -1) {
+        /*
+         * &iface->unicastって&(iface->unicast)っていうことでいいの？？
+         * →はい、その認識で正しいです
+         */
         errorf("ip_addr_pton() failure, addr=%s", unicast);
         memory_free(iface);
         return NULL;
@@ -178,12 +183,24 @@ ip_iface_alloc(const char *unicast, const char *netmask)
     }
     // (*iface).broadcastの省略形
     iface->broadcast = (iface->unicast & iface->netmask) | ~iface->netmask;
+    /*
+     * ブロードキャストアドレスを計算する。
+     *
+     * network = unicast & netmask
+     * broadcast = network | ~netmask
+     *
+     * 例:
+     *   unicast  = 192.168.1.10
+     *   netmask  = 255.255.255.0
+     *   network  = 192.168.1.0
+     *   broadcast= 192.168.1.255
+     */
     return iface;
 }
 
 /*
  * NOTE: must not be call after net_run()
- * 型が見づらいよね。(struct net device *)devと(struct ip_iface *)ifaceだね。
+ * 型が見づらいよね。(struct net_device *)devと(struct ip_iface *)ifaceだね。
  */
 int
 ip_iface_register(struct net_device *dev, struct ip_iface *iface)
@@ -211,6 +228,9 @@ struct ip_iface *
 ip_iface_select(ip_addr_t addr)
 {
     struct ip_iface *entry;
+    /*
+     * ip_ifaceってどういう役割の型だっけ？unicastってことはipアドレスを持っている？？
+     */
 
     for (entry = ifaces; entry; entry = entry->next) {
         if (entry->unicast == addr) {
@@ -340,6 +360,20 @@ ip_build_packet(uint8_t protocol, const uint8_t *data, size_t len, uint16_t id,
         return -1;
     }
     hdr = (struct ip_hdr *)buf;
+    /*
+     * bufはuint8_tを示すポインタすぎないのにip_hdrへのポインタにキャスト可能なの？？
+     * bufはuint8_t buf[IP_TOTAL_SIZE_MAX]で定義された
+     * バイト列の先頭アドレスを示している。
+     *
+     * (struct ip_hdr *)buf とキャストすることで、
+     * bufの先頭領域をstruct ip_hdrとして解釈している。
+     *
+     * ip_hdrは20バイトなので、bufには少なくとも
+     * 20バイト以上の領域が必要である。
+     *
+     * buf側が20バイトに満たなかったら、どこか変なところのメモリにデータを書き込んでしまう
+     * これを「バッファオーバーラン」と呼ぶ代表的なバグである。
+     */
     hdr->vhl = (IP_VERSION_IPV4 << 4) | (hlen >> 2);
     hdr->tos = 0;
     hdr->total = hton16(total);
@@ -379,6 +413,33 @@ ip_output(uint8_t protocol, const uint8_t *data, size_t len, ip_addr_t src, ip_a
         return -1;
     }
     if ((dst & iface->netmask) != (iface->unicast & iface->netmask) && dst != IP_ADDR_BROADCAST) {
+        /*
+         * 例えば
+         * iface->unicast = 192.168.1.10
+         * iface->netmask = 255.255.255.0
+         * dst           = 192.168.1.20
+         * だと
+         * 16進法では
+         * unicast = C0 A8 01 0A
+         * netmask = FF FF FF 00
+         * dst     = C0 A8 01 14
+         * 
+         * まず左側(宛先IPアドレスのネットワークアドレス)
+         * dst & netmask
+         * C0 A8 01 14
+         * FF FF FF 00
+         * -----------
+         * C0 A8 01 00
+         * つまり192.168.1.0
+         *
+         * 右側(自分のネットワークアドレス)
+         * unicast & netmask
+         * C0 A8 01 0A
+         * FF FF FF 00
+         * -----------
+         * C0 A8 01 00
+         * これも192.168.1.0
+         */
         errorf("not reached, dst=%s", addr2);
         return -1;
     }
@@ -387,7 +448,7 @@ ip_output(uint8_t protocol, const uint8_t *data, size_t len, ip_addr_t src, ip_a
             NET_IFACE(iface)->dev->name, NET_IFACE(iface)->dev->mtu, IP_HDR_SIZE_MIN + len);
         return -1;
     }
-    id =random16();
+    id = random16();
     plen = ip_build_packet(protocol, data, len, id, 0, iface->unicast, dst, buf, sizeof(buf));
     if (plen == -1) {
         errorf("ip_build_packet() failure");
