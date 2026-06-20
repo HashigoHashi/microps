@@ -17,12 +17,6 @@
 
 #define IP_HDR_OFFSET_MASK 0x1fff
 
-struct ip_protocol {
-    struct ip_protocol *next;
-    uint8_t protocol;
-    ip_protocol_handler_t handler;
-};
-
 const ip_addr_t IP_ADDR_ANY       = 0x00000000; /* 0.0.0.0 */
 const ip_addr_t IP_ADDR_BROADCAST = 0xffffffff; /* 255.255.255.255 */
 /* unit32_tなどべつに16進法で表記しようと10進法で表記しようと問題ない */
@@ -32,7 +26,6 @@ const ip_addr_t IP_ADDR_BROADCAST = 0xffffffff; /* 255.255.255.255 */
  *       you need to protect these lists with a mutex.
  */
 static struct ip_iface *ifaces;
-static struct ip_protocol *protocols;
 
 int
 ip_addr_pton(const char *p, ip_addr_t *n)
@@ -247,14 +240,6 @@ ip_iface_select(ip_addr_t addr)
     return entry;
 }
 
-/*
- * NOTE: must not be call after net_run()
- */
-int
-ip_protocol_register(uint8_t protocol, ip_protocol_handler_t handler)
-{
-}
-
 static void
 ip_print(const uint8_t *data, size_t len)
 {
@@ -392,7 +377,7 @@ ip_build_packet(uint8_t protocol, const uint8_t *data, size_t len, uint16_t id,
     hdr->vhl = (IP_VERSION_IPV4 << 4) | (hlen >> 2);
     /*
      * これはなにをしている？？ <<とか>>って不等号じゃないでしょ。｜もよくわからないし
-     * ビット演算子というものである。
+     * ビット演算子である。　
      * >>は4でわることと同じ意味である。なので20/4の5にしている。
      * ヘッダーの大きさは20バイトであるが、これを4ビットに収めることができない。
      * なのでvhlには20バイトを別のものにして収める必要がある。
@@ -411,7 +396,7 @@ ip_build_packet(uint8_t protocol, const uint8_t *data, size_t len, uint16_t id,
     hdr->src = src;
     hdr->dst = dst;
     hdr->sum = cksum16((uint16_t *)hdr, hlen, 0); /* don`t convert byteoder */
-    memcpy(buf+len, data, len);
+    memcpy(buf+hlen, data, len);
     ip_print(buf, total);
     return (ssize_t)total;
 }
