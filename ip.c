@@ -375,6 +375,10 @@ ip_build_packet(uint8_t protocol, const uint8_t *data, size_t len, uint16_t id,
      * これを「バッファオーバーラン」と呼ぶ代表的なバグである。
      */
     hdr->vhl = (IP_VERSION_IPV4 << 4) | (hlen >> 2);
+    /*
+     * これはなにをしている？？ <<とか>>って不等号じゃないでしょ。｜もよくわからないし
+     * 
+     */
     hdr->tos = 0;
     hdr->total = hton16(total);
     hdr->id = hton16(id);
