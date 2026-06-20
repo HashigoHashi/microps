@@ -397,6 +397,11 @@ ip_build_packet(uint8_t protocol, const uint8_t *data, size_t len, uint16_t id,
     hdr->dst = dst;
     hdr->sum = cksum16((uint16_t *)hdr, hlen, 0); /* don`t convert byteoder */
     memcpy(buf+hlen, data, len);
+    /*
+     * dataをコピーする関数だとおもうけど、bufの先頭20バイトはhdrにip_hdrにキャストして設定したから、
+     * その後ろにdataをコピーしたということ？？buf[20]からにdataをいれたということ？？
+     * →あっている。
+     */
     ip_print(buf, total);
     return (ssize_t)total;
 }
